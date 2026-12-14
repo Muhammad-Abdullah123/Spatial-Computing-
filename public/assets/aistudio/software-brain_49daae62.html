@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial CPU | Neural Mapping Processor</title>
+    <style>
+        :root {
+            --neon-blue: #00ffdd;
+            --deep-black: #02050a;
+            --chip-body: #111;
+            --circuit-glow: rgba(0, 212, 255, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--deep-black);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 1500px;
+        }
+
+        /* --- NEW ATTRACTIVE BACKGROUND: DATA FIBERS --- */
+        .fiber-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background: radial-gradient(circle at center, #0a192f 0%, #02050a 100%);
+            overflow: hidden;
+        }
+
+        .stream {
+            position: absolute;
+            width: 2px;
+            height: 150px;
+            background: linear-gradient(to bottom, transparent, var(--neon-blue), transparent);
+            opacity: 0.3;
+            animation: moveStream 4s infinite linear;
+        }
+
+        @keyframes moveStream {
+            0% {
+                transform: translateY(-200px) translateX(0) rotate(45deg);
+                opacity: 0;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: translateY(100vh) translateX(500px) rotate(45deg);
+                opacity: 0;
+            }
+        }
+
+        /* --- UI HUD --- */
+        .hud {
+            position: absolute;
+            inset: 0;
+            padding: 40px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .hud h1 {
+            font-size: 14px;
+            letter-spacing: 5px;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .hud p {
+            font-family: sans-serif;
+            font-size: 18px;
+            font-weight: 200;
+            margin-top: 10px;
+        }
+
+        .ai-controls {
+            position: absolute;
+            bottom: 40px;
+            right: 40px;
+            pointer-events: auto;
+        }
+
+        .btn-ai {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            padding: 15px 30px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 2px;
+            transition: 0.4s;
+            clip-path: polygon(10% 0, 100% 0, 90% 100%, 0 100%);
+        }
+
+        .btn-ai:hover {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 30px var(--neon-blue);
+        }
+
+        /* --- 3D CHIP SCENE --- */
+        .scene {
+            width: 400px;
+            height: 400px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s;
+        }
+
+        .chip {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: var(--chip-body);
+            border: 4px solid #333;
+            left: 50px;
+            top: 50px;
+            transform-style: preserve-3d;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 1);
+        }
+
+        /* CPU Core (Center) */
+        .chip-core {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            top: 75px;
+            left: 75px;
+            background: linear-gradient(135deg, #222, #000);
+            border: 1px solid var(--neon-blue);
+            box-shadow: inset 0 0 20px var(--circuit-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .core-text {
+            font-size: 10px;
+            color: var(--neon-blue);
+            text-align: center;
+        }
+
+        /* Pins around the chip */
+        .pin-row {
+            position: absolute;
+            display: flex;
+            justify-content: space-around;
+        }
+
+        .pin {
+            width: 10px;
+            height: 15px;
+            background: #444;
+            margin: 2px;
+            border-radius: 2px;
+        }
+
+        .top-pins {
+            top: -18px;
+            width: 100%;
+        }
+
+        .bottom-pins {
+            bottom: -18px;
+            width: 100%;
+        }
+
+        /* --- HOTSPOTS --- */
+        .hotspot {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            pointer-events: auto;
+            transform: translateZ(30px);
+            box-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .detail-card {
+            position: absolute;
+            left: 30px;
+            top: -50px;
+            width: 220px;
+            padding: 15px;
+            background: rgba(0, 10, 20, 0.95);
+            border: 1px solid var(--neon-blue);
+            border-left: 5px solid var(--neon-blue);
+            font-family: sans-serif;
+            font-size: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.3s;
+            pointer-events: none;
+            z-index: 200;
+        }
+
+        .hotspot:hover .detail-card {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(10px);
+        }
+
+        .detail-card b {
+            color: var(--neon-blue);
+            display: block;
+            margin-bottom: 5px;
+            font-family: 'Orbitron';
+        }
+
+        /* --- AI MODE SEMANTIC UI --- */
+        .semantic-box {
+            position: absolute;
+            border: 1px solid var(--neon-blue);
+            color: var(--neon-blue);
+            font-size: 9px;
+            padding: 2px 5px;
+            display: none;
+        }
+
+        .ai-mode-active .semantic-box {
+            display: block;
+        }
+
+        .ai-mode-active .chip-core {
+            background: var(--neon-blue);
+            color: #000;
+            box-shadow: 0 0 40px var(--neon-blue);
+        }
+
+        .ai-mode-active .core-text {
+            color: #000;
+            font-weight: bold;
+        }
+
+        .ai-mode-active .stream {
+            opacity: 0.8;
+            animation-duration: 1s;
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <!-- Neural Fiber Background -->
+    <div class="fiber-bg" id="fiberLayer"></div>
+
+    <!-- UI Overlay -->
+    <div class="hud">
+        <h1>SPATIAL_PROC_CORE_v1</h1>
+        <p>Software Mapping Engine</p>
+
+        <div class="ai-controls">
+            <button class="btn-ai" onclick="toggleAI()">Initialize Neural Scan</button>
+        </div>
+    </div>
+
+    <!-- 3D Scene -->
+    <div class="scene" id="scene">
+        <div class="chip">
+            <!-- CPU Pins -->
+            <div class="pin-row top-pins">
+                <div class="pin"></div>
+                <div class="pin"></div>
+                <div class="pin"></div>
+                <div class="pin"></div>
+                <div class="pin"></div>
+            </div>
+
+            <div class="chip-core">
+                <div class="core-text">NEURAL<br>ENGINE<br>ACTIVE</div>
+            </div>
+
+            <!-- AI Mode Objects Tags -->
+            <div class="semantic-box" style="top:-50px; left:0;">[ RECOGNIZED: TABLE_SURFACE ]</div>
+            <div class="semantic-box" style="bottom:-50px; right:0;">[ RECOGNIZED: SPATIAL_WALL ]</div>
+
+            <!-- Detail Point 1 -->
+            <div class="hotspot" style="top: 10%; left: 10%;">
+                <div class="detail-card">
+                    <b>SLAM Logic</b>
+                    <span style="font-size: large;"> Localization and Mapping. The chip calculates coordinates in
+                        real-time to track your head movement.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detail Point 2 -->
+        <div class="hotspot" style="top: 45%; right: 10%;">
+            <div class="detail-card">
+                <b>Semantic Mesh</b>
+                <span style="font-size: large;"> Identifies furniture and objects. This creates the "software brain"
+                    that understands the room's layout.</span>
+            </div>
+        </div>
+
+        <!-- Detail Point 3 -->
+        <div class="hotspot" style="bottom: 10%; left: 45%;">
+            <div class="detail-card">
+                <b>Persistence Memory</b>
+                <span style="font-size: large;"> Ensures digital windows and objects stay exactly where you left them in
+                    the physical world.</span>
+            </div>
+        </div>
+
+        <div class="pin-row bottom-pins">
+            <div class="pin"></div>
+            <div class="pin"></div>
+            <div class="pin"></div>
+            <div class="pin"></div>
+            <div class="pin"></div>
+        </div>
+    </div>
+    <div>
+        <a href="slider.html">
+            <button style="position: absolute; bottom: 50px; left: 50px; pointer-events: auto; border-radius: 20px;">
+                <img src="home.png"> </button>
+        </a>
+    </div>
+
+    <script>
+        const scene = document.getElementById('scene');
+        const fiberLayer = document.getElementById('fiberLayer');
+        let isAI = false;
+
+        // 1. Generate Fiber Background streams
+        for (let i = 0; i < 30; i++) {
+            let stream = document.createElement('div');
+            stream.className = 'stream';
+            stream.style.left = Math.random() * 100 + '%';
+            stream.style.animationDelay = Math.random() * 5 + 's';
+            fiberLayer.appendChild(stream);
+        }
+
+        // 2. 3D Action: Mouse Parallax
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 25;
+            const y = (window.innerHeight / 2 - e.pageY) / 25;
+            scene.style.transform = `rotateY(${-x}deg) rotateX(${y}deg)`;
+        });
+
+        // 3. AI Mode
+        function toggleAI() {
+            isAI = !isAI;
+            document.body.classList.toggle('ai-mode-active');
+            const btn = document.querySelector('.btn-ai');
+            btn.innerText = isAI ? "Stop Neural Scan" : "Initialize Neural Scan";
+        }
+    </script>
+</body>
+
+</html>

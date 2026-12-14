@@ -1,0 +1,6 @@
+{
+  "name": "SpatialCore",
+  "description": "Spatial computing architecture platform featuring interactive 3D optics, volumetric hardware inspection, neural mapping, and spatial audio labs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

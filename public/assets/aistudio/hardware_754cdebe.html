@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial Interface | Friendly AI Mode</title>
+    <style>
+        :root {
+            --primary: #04eeff;
+            --secondary: #00d9ff;
+            --bg: #010810;
+            --text: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            perspective: 2000px;
+        }
+
+        /* --- ATTRACTIVE PARTICLE BACKGROUND --- */
+        .background-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at center, #001a33 0%, #010810 100%);
+        }
+
+        .particle {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.3;
+            filter: blur(5px);
+            box-shadow: 0 0 15px var(--primary);
+            animation: float 20s infinite ease-in-out;
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0) translateX(0);
+            }
+
+            25% {
+                transform: translateY(-50px) translateX(30px);
+            }
+
+            50% {
+                transform: translateY(20px) translateX(-40px);
+            }
+
+            75% {
+                transform: translateY(40px) translateX(20px);
+            }
+        }
+
+        /* AI Mode Speed-up */
+        .ai-mode-active .particle {
+            animation-duration: 5s;
+            box-shadow: 0 0 25px #fff;
+            opacity: 0.6;
+        }
+
+        /* --- UI HUD OVERLAY --- */
+        .interface {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            padding: 50px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .header h1 {
+            font-size: 12px;
+            letter-spacing: 6px;
+            color: var(--primary);
+        }
+
+        .header p {
+            font-size: 20px;
+            font-weight: 300;
+            margin-top: 5px;
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 50px;
+            left: 50px;
+            pointer-events: auto;
+        }
+
+        button {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            padding: 12px 24px;
+            border-radius: 30px;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 1px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(5px);
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            background: var(--primary);
+            color: #000;
+            box-shadow: 0 0 30px var(--primary);
+        }
+
+        /* --- 3D DEVICE SCENE --- */
+        .scene {
+            width: 480px;
+            height: 200px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s ease-out;
+        }
+
+        .visor {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(0, 212, 255, 0.4);
+            border-radius: 100px;
+            backdrop-filter: blur(15px);
+            box-shadow: inset 0 0 40px rgba(0, 212, 255, 0.1);
+        }
+
+        /* --- POINT OUTS --- */
+        .hotspot {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #fff;
+            border-radius: 50%;
+            cursor: pointer;
+            pointer-events: auto;
+            transform: translateZ(60px);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        .hotspot::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border: 1px solid var(--primary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(3);
+                opacity: 0;
+            }
+        }
+
+        /* --- FRIENDLY DETAIL BOXES --- */
+        .detail {
+            position: absolute;
+            left: 35px;
+            top: -40px;
+            width: 220px;
+            padding: 16px;
+            background: rgba(2, 15, 30, 0.9);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: 0.3s ease;
+            pointer-events: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .hotspot:hover .detail {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0px);
+        }
+
+        .detail b {
+            color: var(--primary);
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .detail span {
+            font-size: 12px;
+            line-height: 1.4;
+            opacity: 0.9;
+        }
+
+        /* Hotspot Positions */
+        #p1 {
+            top: 20%;
+            left: 20%;
+        }
+
+        #p2 {
+            top: 45%;
+            left: 80%;
+        }
+
+        #p3 {
+            bottom: 15%;
+            left: 50%;
+        }
+
+        /* AI Mode Visor Scan */
+        .scan-bar {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: var(--primary);
+            box-shadow: 0 0 20px var(--primary);
+            opacity: 0;
+            top: 0;
+        }
+
+        .ai-mode-active .scan-bar {
+            opacity: 1;
+            animation: scanMove 2s infinite linear;
+        }
+
+        @keyframes scanMove {
+            0% {
+                top: 0%;
+            }
+
+            100% {
+                top: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Dynamic Friendly Background -->
+    <div class="background-container" id="bgLayer"></div>
+
+    <!-- UI Overlay -->
+    <div class="interface">
+        <div class="header">
+            <h1>SPATIAL UNIT S-1</h1>
+            <p>Active Hardware Mapping</p>
+        </div>
+        <div class="controls">
+            <button id="aiBtn" onclick="toggleAI()">Start AI Analysis</button>
+        </div>
+    </div>
+
+    <!-- 3D Scene -->
+    <div class="scene" id="scene">
+        <div class="visor">
+            <div class="scan-bar"></div>
+        </div>
+
+        <!-- LiDAR -->
+        <div class="hotspot" id="p1">
+            <div class="detail">
+                <b>LiDAR Array</b>
+                <span style="font-size: large;">The device's "eyes." It scans the room to create a 3D map of furniture
+                    and walls.</span>
+            </div>
+        </div>
+
+        <!-- Hand Tracking -->
+        <div class="hotspot" id="p2">
+            <div class="detail">
+                <b>Gesture Cameras</b>
+                <span style="font-size: large;">Tracks your hand movements perfectly, letting you click digital buttons
+                    in thin air.</span>
+            </div>
+        </div>
+
+        <!-- Spatial Audio -->
+        <div class="hotspot" id="p3">
+            <div class="detail">
+                <b>Spatial Audio</b>
+                <span style="font-size: large;">Advanced speakers that make sound feel like it is coming from real
+                    objects in your room.</span>
+            </div>
+        </div>
+    </div>
+    <div>
+        <a href="slider.html">
+            <button style="position: absolute; bottom: 50px; right: 50px; pointer-events: auto; border-radius: 30px;">
+                <img src="home.png"> </button>
+        </a>
+    </div>
+
+    <script>
+        const scene = document.getElementById('scene');
+        const bgLayer = document.getElementById('bgLayer');
+        let isAI = false;
+
+        // 1. Create Particles for the "Friendly" Background
+        for (let i = 0; i < 40; i++) {
+            let p = document.createElement('div');
+            p.className = 'particle';
+            let size = Math.random() * 8 + 2;
+            p.style.width = size + 'px';
+            p.style.height = size + 'px';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.top = Math.random() * 100 + '%';
+            p.style.animationDelay = Math.random() * 5 + 's';
+            bgLayer.appendChild(p);
+        }
+
+        // 2. Mouse 3D Action
+        document.addEventListener('mousemove', (e) => {
+            if (isAI) return;
+            const x = (window.innerWidth / 2 - e.pageX) / 20;
+            const y = (window.innerHeight / 2 - e.pageY) / 20;
+            scene.style.transform = `rotateY(${-x}deg) rotateX(${y}deg)`;
+        });
+
+        // 3. AI Mode Toggle
+        function toggleAI() {
+            isAI = !isAI;
+            document.body.classList.toggle('ai-mode-active');
+            const btn = document.getElementById('aiBtn');
+
+            if (isAI) {
+                btn.innerText = "Stop AI Analysis";
+                scene.style.transition = "transform 8s infinite linear";
+                scene.style.transform = "rotateY(360deg) rotateX(10deg)";
+            } else {
+                btn.innerText = "Start AI Analysis";
+                scene.style.transition = "transform 0.6s ease-out";
+                scene.style.transform = "rotateY(0deg) rotateX(0deg)";
+            }
+        }
+    </script>
+</body>
+
+</html>

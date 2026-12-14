@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpatialOS // Next-Gen Computing</title>
+    <style>
+        /* Base Styling & Dark Theme */
+        :root {
+            --bg-dark: #030305;
+            --neon-blue: #15e6e6;
+            --neon-glow: rgba(21, 230, 230, 0.5);
+            --text-light: #f4f4f5;
+            --text-dim: #8a9ba8;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Fixed AI Canvas Background */
+        #ai-matrix {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Glassmorphic Header */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 30px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            background: linear-gradient(to bottom, rgba(3, 3, 5, 0.9), transparent);
+            backdrop-filter: blur(5px);
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px var(--neon-blue);
+        }
+
+        .logo span {
+            color: var(--neon-blue);
+        }
+
+        nav a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-left: 40px;
+            transition: 0.3s;
+        }
+
+        nav a:hover {
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        /* Main Hero Section */
+        main {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            min-height: 100vh;
+            padding: 0 8%;
+        }
+
+        /* Left Side: Typography */
+        .hero-text {
+            flex: 1;
+            max-width: 600px;
+        }
+
+        .hero-text h1 {
+            font-size: 4.5rem;
+            line-height: 1.1;
+            font-weight: 800;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #fff 40%, var(--neon-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0px 0px 30px rgba(21, 230, 230, 0.2);
+        }
+
+        .hero-text p {
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            line-height: 1.6;
+            margin-bottom: 40px;
+        }
+
+        .cta-btn {
+            display: inline-block;
+            padding: 15px 40px;
+            background: transparent;
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(21, 230, 230, 0.2), inset 0 0 15px rgba(21, 230, 230, 0.1);
+        }
+
+        .cta-btn:hover {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            box-shadow: 0 0 30px var(--neon-glow);
+            transform: translateY(-3px);
+        }
+
+        /* Right Side: 3D Attraction View & Video Flow */
+        .hero-visual {
+            flex: 1;
+            height: 600px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1200px;
+            /* Establishes 3D space */
+        }
+
+        .spatial-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform-style: preserve-3d;
+            transform: rotateY(-15deg) rotateX(10deg);
+            animation: float3D 8s ease-in-out infinite alternate;
+        }
+
+        @keyframes float3D {
+            0% {
+                transform: rotateY(-15deg) rotateX(10deg) translateY(0);
+            }
+
+            100% {
+                transform: rotateY(-25deg) rotateX(15deg) translateY(-20px);
+            }
+        }
+
+        /* Video Flow Rings behind the image */
+        .video-flow {
+            position: absolute;
+            border-radius: 50%;
+            border: 2px dashed rgba(21, 230, 230, 0.6);
+            transform-style: preserve-3d;
+            box-shadow: 0 0 40px rgba(21, 230, 230, 0.2), inset 0 0 40px rgba(21, 230, 230, 0.2);
+        }
+
+        .ring-outer {
+            width: 550px;
+            height: 550px;
+            animation: spinRing 20s linear infinite;
+        }
+
+        .ring-inner {
+            width: 400px;
+            height: 400px;
+            border: 1px solid var(--neon-blue);
+            animation: spinRing reverse 15s linear infinite;
+        }
+
+        @keyframes spinRing {
+            from {
+                transform: rotateX(65deg) rotateZ(0deg);
+            }
+
+            to {
+                transform: rotateX(65deg) rotateZ(360deg);
+            }
+        }
+
+        /* Relative Picture Placement in 3D */
+        .pic-3d {
+            position: absolute;
+            width: 400px;
+            height: 250px;
+            background: url('apple-vision-.avif?q=80&w=1200&auto=format&fit=crop') center/cover;
+            border-radius: 15px;
+            border: 2px solid rgba(21, 230, 230, 0.8);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px var(--neon-glow);
+            transform: translateZ(80px);
+            /* Pushes image out toward viewer */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .pic-3d::after {
+            content: 'SYS.ACTIVE';
+            position: absolute;
+            bottom: -30px;
+            left: 20px;
+            color: var(--neon-blue);
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            text-shadow: 0 0 5px var(--neon-blue);
+        }
+
+        /* Floating UI Elements attached to picture */
+        .ui-element {
+            position: absolute;
+            background: rgba(10, 15, 20, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(21, 230, 230, 0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+            transform-style: preserve-3d;
+        }
+
+        .ui-top-right {
+            top: -20px;
+            right: -40px;
+            transform: translateZ(120px);
+            box-shadow: 0 0 15px var(--neon-glow);
+        }
+
+        .ui-bottom-left {
+            bottom: -20px;
+            left: -30px;
+            transform: translateZ(40px);
+        }
+
+        /* Scroll Reveal Utility */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 1s ease-out;
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="ai-matrix"></canvas>
+
+    <header>
+        <div class="logo">SPATIAL<span>//</span>CORE</div>
+        <nav>
+            <a href="blog.html">HOME</a>
+            <a href="slider.html">PLATEFORM</a>
+            <a href="virtual-moving.html"> WORKING-Developers</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="hero-text reveal">
+            <h1>SPATIAL COMPUTING .</h1>
+            <p>Welcome to the era of spatial computing. Transform your physical space into an infinite canvas of
+                high-fidelity volumetric applications seamlessly integrated with the real world.</p>
+            <a href="slider.html" class="cta-btn">Explore More</a>
+        </div>
+
+        <div class="hero-visual reveal" style="transition-delay: 0.2s;">
+            <div class="spatial-container">
+
+                <div class="video-flow ring-outer"></div>
+                <div class="video-flow ring-inner"></div>
+
+                <div class="pic-3d">
+                    <div class="ui-element ui-top-right">
+                        Holo-Mapping: ON <br> <span style="color: var(--neon-blue);">Latency: 4ms</span>
+                    </div>
+                    <div class="ui-element ui-bottom-left">
+                        Depth Sensor <br> Tracking 32 points
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // AI Neural Background Animation
+        const canvas = document.getElementById('ai-matrix');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray = [];
+        const numberOfParticles = 120;
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.speedX = (Math.random() - 0.4) * 6;
+                this.speedY = (Math.random() - 0.5) * 6;
+                this.size = Math.random() * 2 + 2;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+
+                if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+            }
+
+            draw() {
+                ctx.fillStyle = '#15e6e6'; // Updated to Neon Cyan
+                ctx.shadowBlur = 10;        // Added a slight glow effect
+                ctx.shadowColor = '#15e6e6';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;         // Reset blur so it doesn't affect lines
+            }
+        }
+
+        function init() {
+            particlesArray = [];
+            for (let i = 0; i < numberOfParticles; i++) {
+                particlesArray.push(new Particle());
+            }
+        }
+
+        function connect() {
+            let opacityValue = 1;
+            for (let a = 0; a < particlesArray.length; a++) {
+                for (let b = a; b < particlesArray.length; b++) {
+                    let distance = ((particlesArray[a].x - particlesArray[b].x) * (particlesArray[a].x - particlesArray[b].x))
+                        + ((particlesArray[a].y - particlesArray[b].y) * (particlesArray[a].y - particlesArray[b].y));
+
+                    if (distance < (canvas.width / 10) * (canvas.height / 10)) {
+                        opacityValue = 1 - (distance / 15000);
+
+                        // Lines now use a faded version of #15e6e6 instead of purple
+                        ctx.strokeStyle = `rgba(21, 230, 230, ${opacityValue})`;
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(particlesArray[a].x, particlesArray[a].y);
+                        ctx.lineTo(particlesArray[b].x, particlesArray[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            ctx.fillStyle = 'rgba(3, 3, 5, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+            }
+            connect();
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            init();
+        });
+
+        init();
+        animate();
+
+        // Intersection Observer for Scroll Reveals
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.15 });
+
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    </script>
+</body>
+
+</html>

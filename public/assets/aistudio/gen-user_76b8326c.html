@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial UI | Next-Gen Blog</title>
+    <style>
+        /* --- Base Setup & Typography --- */
+        :root {
+            --bg-color: #050508;
+            --text-main: #ffffff;
+            --text-muted: #a0a0b8;
+            --glass-bg: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent-glow: rgba(0, 242, 254, 0.4);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            overflow-x: hidden;
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(79, 172, 254, 0.15), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 242, 254, 0.15), transparent 25%);
+            background-attachment: fixed;
+        }
+
+        /* --- Header Animations --- */
+        header {
+            text-align: center;
+            padding: 100px 20px 50px;
+            animation: fadeInDown 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+            opacity: 0;
+            transform: translateY(-30px);
+        }
+
+        header h1 {
+            color: #05f5f5e3;
+            font-size: 3.5rem;
+            font-weight: 300;
+            letter-spacing: -1px;
+            margin-bottom: 15px;
+
+        }
+
+        header p {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* --- Blog Layout --- */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px 100px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+        }
+
+        /* --- Spatial Glass Cards --- */
+        .blog-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            perspective: 1000px;
+            opacity: 0;
+            /* Hidden by default for scroll animation */
+            transform: translateY(50px) scale(0.95);
+            transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease;
+        }
+
+        /* State when scrolled into view */
+        .blog-card.visible {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        /* Hover Transitions */
+        .blog-card:hover {
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5),
+                0 0 40px var(--accent-glow);
+            border-color: rgba(255, 255, 255, 0.2);
+            z-index: 10;
+        }
+
+        /* Inner Elements pushed on Z-Axis */
+        .card-content {
+            transform: translateZ(30px);
+            /* 3D Depth */
+            transition: transform 0.3s ease;
+        }
+
+        .blog-card:hover .card-content {
+            transform: translateZ(50px);
+        }
+
+        .category {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #00f2fe;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .blog-card h2 {
+            font-size: 1.8rem;
+            font-weight: 400;
+            margin-bottom: 15px;
+            line-height: 1.3;
+        }
+
+        .blog-card p {
+            color: var(--text-muted);
+            line-height: 1.6;
+            margin-bottom: 30px;
+        }
+
+        .read-more {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            text-decoration: none;
+            border-radius: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .blog-card:hover .read-more {
+            background: #fff;
+            color: #000;
+        }
+
+        /* --- Keyframe Animations --- */
+        @keyframes fadeInDown {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <span style="text-decoration-color: #04cbe6e0;">
+            <h1> <b>USER INTERFACE </b></h1>
+        </span>
+        <p>Exploring the intersection of volumetric interfaces, mixed reality, and natural human inputs.</p>
+    </header>
+
+    <main class="container">
+        <article class="blog-card">
+            <div class="card-content">
+                <span class="category">Interface Design</span>
+                <h2>The End of Flat Screens</h2>
+                <p>Discover how the Z-axis is transforming user experience. We explore how depth, shadow, and scale
+                    dictate hierarchy in a 3D computing environment
+                    and why the "invisible" interface is the future of intuitive design.
+
+                </p>
+
+
+            </div>
+        </article>
+
+        <article class="blog-card">
+            <div class="card-content">
+                <span class="category">Hardware Sensors</span>
+                <h2>Eye Tracking as a Pointer</h2>
+                <p>
+                    Eye tracking is revolutionizing how we interact with digital content. We break down the latest
+                    advancements in gaze-based input and how it enables hands-free navigation, selection, and even
+                    emotional recognition in AR/VR environments.
+                </p>
+            </div>
+        </article>
+
+        <article class="blog-card">
+            <div class="card-content">
+                <span class="category">Visual Identity</span>
+                <h2>Mastering Glassmorphism</h2>
+                <p>
+                    Glassmorphism is more than just a design trend—it's a visual language for spatial interfaces. We
+                    analyze how to use transparency, blur, and layered effects to create depth and focus in your UI
+                    designs.
+                </p>
+
+            </div>
+        </article>
+    </main>
+    <div>
+        <a href="slider.html">
+            <button
+                style="position: absolute; bottom: 50px; right: 50px; pointer-events: auto; border-radius: 20px; border-color: #00f2fe;">
+                <img src="home.png"> </button>
+        </a>
+    </div>
+
+    <script>
+        // --- 1. Scroll Reveal Animation (Intersection Observer) ---
+        // This makes cards slide up and fade in only when you scroll to them.
+        const observerOptions = {
+            root: null,
+            rootMargin: '0px',
+            threshold: 0.1
+        };
+
+        const observer = new IntersectionObserver((entries, observer) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    // Optional: Stop observing once revealed
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.blog-card').forEach(card => {
+            observer.observe(card);
+        });
+
+
+        // --- 2. Interactive 3D Parallax Effect ---
+        // This simulates a spatial UI reacting to your perspective/gaze.
+        const cards = document.querySelectorAll('.blog-card');
+
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; // x position within the element.
+                const y = e.clientY - rect.top;  // y position within the element.
+
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+
+                // Calculate rotation based on mouse position
+                const rotateX = ((y - centerY) / centerY) * -10; // Max rotation 10deg
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                // Apply the transform
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+                card.style.transition = 'none'; // Remove transition for instant tracking
+            });
+
+            // Reset when mouse leaves
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                card.style.transition = 'transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease'; // Restore smooth transition
+            });
+        });
+    </script>
+</body>
+
+</html>

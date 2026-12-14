@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial Optics | Large Scale Laser Engine</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+        }
+
+        /* HUD UI Overlay */
+        #ui-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 60px;
+        }
+
+        .header h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            letter-spacing: -3px;
+            background: linear-gradient(to bottom, #fff, rgba(255, 255, 255, 0.2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            line-height: 0.8;
+        }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(30px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 35px;
+            padding: 45px;
+            width: 460px;
+            pointer-events: auto;
+            box-shadow: 0 50px 100px rgba(0, 0, 0, 0.9);
+        }
+
+        .ai-btn {
+            background: #00f2fe;
+            color: #000;
+            border: none;
+            padding: 22px;
+            border-radius: 18px;
+            cursor: pointer;
+            font-weight: 900;
+            width: 100%;
+            transition: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 0.8rem;
+        }
+
+        .ai-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 50px rgba(0, 242, 254, 0.4);
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: #ff3366;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #ff3366;
+        }
+
+        .active-dot {
+            background: #00f2fe;
+            box-shadow: 0 0 20px #00f2fe;
+        }
+
+        #hud-data {
+            position: absolute;
+            top: 60px;
+            right: 60px;
+            font-family: monospace;
+            color: #00f2fe;
+            text-align: right;
+            line-height: 2.2;
+            font-size: 0.75rem;
+            letter-spacing: 1px;
+        }
+
+        .tag {
+            color: #555;
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            font-weight: 800;
+            margin-bottom: 5px;
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div class="header">
+            <span class="tag" style="color:#00f2fe">Wide-Field Projection</span>
+            <h1>MEGA<br>OPTICS</h1>
+        </div>
+
+        <div class="glass-panel">
+            <h3 style="margin-bottom: 12px; font-weight: 400; letter-spacing: 2px;">SPATIAL ENGINE v4</h3>
+            <p id="desc" style="color: #666; font-size: 0.95rem; margin-bottom: 35px; line-height: 1.7;">
+                Wide-orbit mode enabled. Lenses are positioned for peripheral immersion. System efficiency at standard
+                diffraction.
+            </p>
+            <button class="ai-btn" onclick="toggleAI()">
+                <div class="status-dot" id="dot"></div>
+                <span id="btn-text">Engage Large Orbit AI</span>
+            </button>
+        </div>
+    </div>
+
+    <div id="hud-data">
+        GEOMETRY: LARGE_SCALE <br>
+        FIELD_OF_VIEW: 110° <br>
+        LASER_ARRAY: <span id="laser-stat">WIDE_ORBIT</span> <br>
+        NEURAL_SYNC: <span id="sync-stat">OFF</span>
+    </div>
+    <div>
+        <a href="slider.html">
+            <button
+                style="position: absolute; bottom: 50px; right: 50px; pointer-events: auto; border-radius: 20px; border-color: #00f2fe;">
+                <img src="home.png"> </button>
+        </a>
+    </div>
+
+    <script>
+        // --- 1. CORE SETUP ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        camera.position.z = 25; // Pulled back for large orbit
+
+        const mainGroup = new THREE.Group();
+        scene.add(mainGroup);
+
+        // --- 2. THE LARGE SCALE LENS ARRAY ---
+        const lenses = [];
+        // Radius increased to 10 for "Large Orbit"
+        const lensGeom = new THREE.TorusGeometry(10, 0.05, 16, 100);
+
+        for (let i = 0; i < 6; i++) {
+            const mat = new THREE.MeshBasicMaterial({ color: 0x222222, transparent: true, opacity: 0.2 });
+            const lens = new THREE.Mesh(lensGeom, mat);
+            lens.position.z = i * -4;
+            lenses.push(lens);
+            mainGroup.add(lens);
+        }
+
+        // --- 3. THE LARGE LASER SYSTEM ---
+        const laserGroup = new THREE.Group();
+        const laserMaterial = new THREE.MeshBasicMaterial({
+            color: 0x00f2fe,
+            transparent: true,
+            opacity: 0
+        });
+
+        const lasers = [];
+        const laserCount = 12; // More lasers for large scale
+        const orbitRadius = 9.8; // Large starting radius
+
+        for (let i = 0; i < laserCount; i++) {
+            const geometry = new THREE.CylinderGeometry(0.03, 0.03, 60, 8);
+            const laser = new THREE.Mesh(geometry, laserMaterial.clone());
+
+            const angle = (i / laserCount) * Math.PI * 2;
+            laser.position.x = Math.cos(angle) * orbitRadius;
+            laser.position.y = Math.sin(angle) * orbitRadius;
+            laser.rotation.x = Math.PI / 2;
+
+            lasers.push(laser);
+            laserGroup.add(laser);
+        }
+        mainGroup.add(laserGroup);
+
+        // --- 4. LARGE SCALE PARTICLES ---
+        const particleCount = 3000;
+        const partGeom = new THREE.BufferGeometry();
+        const partPos = new Float32Array(particleCount * 3);
+        for (let i = 0; i < particleCount * 3; i++) partPos[i] = (Math.random() - 0.5) * 40;
+        partGeom.setAttribute('position', new THREE.BufferAttribute(partPos, 3));
+        const partMat = new THREE.PointsMaterial({ size: 0.05, color: 0x333333, transparent: true, opacity: 0.4 });
+        const particles = new THREE.Points(partGeom, partMat);
+        mainGroup.add(particles);
+
+        // --- 5. SMOOTH ANIMATION ENGINE ---
+        let aiActive = false;
+        let mouseX = 0, mouseY = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Lagged smooth parallax
+            mainGroup.rotation.y += (mouseX * 0.5 - mainGroup.rotation.y) * 0.04;
+            mainGroup.rotation.x += (mouseY * 0.3 - mainGroup.rotation.x) * 0.04;
+
+            // Particle flow speed
+            const positions = particles.geometry.attributes.position.array;
+            for (let i = 0; i < particleCount * 3; i += 3) {
+                positions[i + 2] += 0.12;
+                if (positions[i + 2] > 20) positions[i + 2] = -30;
+            }
+            particles.geometry.attributes.position.needsUpdate = true;
+
+            // Subtle pulsing of components
+            if (aiActive) {
+                lasers.forEach((l, i) => {
+                    l.material.opacity = 0.4 + Math.sin(Date.now() * 0.005 + i) * 0.2;
+                });
+            }
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- 6. AI TRANSITION (Large Orbit to Focus) ---
+        function toggleAI() {
+            aiActive = !aiActive;
+            const dot = document.getElementById('dot');
+            const btn = document.getElementById('btn-text');
+            const laserStat = document.getElementById('laser-stat');
+            const syncStat = document.getElementById('sync-stat');
+            const desc = document.getElementById('desc');
+
+            if (aiActive) {
+                // Focus Animation: Pulling large orbits into a tight center
+                gsap.to(camera.position, { z: 18, duration: 2.5, ease: "expo.inOut" });
+                gsap.to(partMat.color, { r: 0, g: 0.95, b: 1, duration: 1.5 });
+
+                lasers.forEach((l, i) => {
+                    // Move from radius 9.8 to radius 0.5
+                    gsap.to(l.position, { x: l.position.x * 0.05, y: l.position.y * 0.05, duration: 2, ease: "power4.inOut" });
+                    gsap.to(l.material, { opacity: 0.8, duration: 1 });
+                });
+
+                lenses.forEach((lens, i) => {
+                    gsap.to(lens.scale, { x: 0.05, y: 0.05, duration: 2, delay: i * 0.05, ease: "expo.inOut" });
+                    gsap.to(lens.material, { opacity: 1, duration: 1.5 });
+                    lens.material.color.setHex(0x00f2fe);
+                });
+
+                dot.classList.add('active-dot');
+                btn.innerText = "System Focused";
+                laserStat.innerText = "COLLIMATED";
+                syncStat.innerText = "ACTIVE";
+                desc.innerText = "Large orbit converted to Neural Focus. AI is now collimating all photons into the central retinal axis.";
+
+            } else {
+                // Return to Large Orbit
+                gsap.to(camera.position, { z: 25, duration: 2.5, ease: "expo.inOut" });
+                gsap.to(partMat.color, { r: 0.2, g: 0.2, b: 0.2, duration: 1.5 });
+
+                lasers.forEach((l, i) => {
+                    const angle = (i / laserCount) * Math.PI * 2;
+                    gsap.to(l.position, { x: Math.cos(angle) * orbitRadius, y: Math.sin(angle) * orbitRadius, duration: 2, ease: "power4.inOut" });
+                    gsap.to(l.material, { opacity: 0, duration: 0.8 });
+                });
+
+                lenses.forEach((lens) => {
+                    gsap.to(lens.scale, { x: 1, y: 1, duration: 2, ease: "expo.inOut" });
+                    gsap.to(lens.material, { opacity: 0.2, duration: 1.5 });
+                    lens.material.color.setHex(0x222222);
+                });
+
+                dot.classList.remove('active-dot');
+                btn.innerText = "Engage Large Orbit AI";
+                laserStat.innerText = "WIDE_ORBIT";
+                syncStat.innerText = "OFF";
+                desc.innerText = "Wide-orbit mode enabled. Lenses are positioned for peripheral immersion. System efficiency at standard diffraction.";
+            }
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+
+</html>

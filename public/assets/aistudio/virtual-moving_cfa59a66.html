@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VisionOS | Spatial Computing Core</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous">
+
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* Premium visionOS Environment Styling */
+        :root {
+            --glass-bg: rgba(15, 15, 18, 0.45);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --text-primary: rgba(255, 255, 255, 0.95);
+            --text-secondary: rgba(255, 255, 255, 0.65);
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030305;
+            background-image: radial-gradient(circle at 50% 50%, #0a0a12 0%, #030305 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+            color: var(--text-primary);
+        }
+
+        #spatial-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .input_video {
+            display: none;
+        }
+
+        /* Hide the raw webcam feed */
+
+        /* Premium Floating Control Window */
+        .vision-window {
+            position: absolute;
+            bottom: 50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 520px;
+            padding: 35px 40px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(60px) saturate(200%);
+            -webkit-backdrop-filter: blur(60px) saturate(200%);
+            border: 1px solid var(--glass-border);
+            border-radius: 40px;
+            z-index: 10;
+            text-align: center;
+            box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        }
+
+        h1 {
+            margin: 0 0 10px 0;
+            font-size: 26px;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+        }
+
+        p {
+            margin: 0 0 25px 0;
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            line-height: 1.5;
+        }
+
+        /* Neural Status Indicator */
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 24px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #007aff;
+            box-shadow: 0 0 15px #007aff;
+            transition: all 0.3s ease;
+        }
+
+        /* Gesture Instructions */
+        .gesture-dock {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            margin-top: 30px;
+            padding-top: 25px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .gesture {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .gesture-icon {
+            font-size: 24px;
+            opacity: 0.9;
+        }
+
+        .gesture-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="spatial-canvas"></div>
+
+    <video class="input_video" autoplay playsinline></video>
+
+    <div class="vision-window">
+        <h1>Spatial Computing Node</h1>
+        <p>Neural engine active. Use your hands to navigate the data structure.</p>
+
+        <div class="status-pill" id="status-pill">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">Booting Optics...</span>
+        </div>
+
+        <div class="gesture-dock">
+            <div class="gesture">
+                <span class="gesture-icon">☝️</span>
+                <span class="gesture-label">1 HAND: ORBIT</span>
+            </div>
+            <div class="gesture">
+                <span class="gesture-icon">👐</span>
+                <span class="gesture-label">2 HANDS: SCALE</span>
+            </div>
+            <div>
+                <a href="blog.html" style="text-decoration: none;">
+                    <button
+                        style="padding: 10px 20px; border-radius: 25px; background-color: #00e5ff; color: #030305; font-weight: 600; border: none; cursor: pointer;">
+                        <img src="home.png"></button>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. SPATIAL 3D ENGINE (Three.js)
+        // ==========================================
+        const container = document.getElementById('spatial-canvas');
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030305, 0.03); // Deep space fog
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 10;
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // Cybernetic Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+        scene.add(ambientLight);
+
+        const blueLight = new THREE.PointLight(0x00e5ff, 2, 20);
+        blueLight.position.set(5, 5, 2);
+        scene.add(blueLight);
+
+        const purpleLight = new THREE.PointLight(0xb000ff, 2, 20);
+        purpleLight.position.set(-5, -5, 2);
+        scene.add(purpleLight);
+
+        // --- Build the "Computing Objects" Cluster ---
+        const dataNodeCluster = new THREE.Group();
+
+        // Material 1: Holographic Glass
+        const holoMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0x00e5ff,
+            metalness: 0.1,
+            roughness: 0.1,
+            transmission: 0.9,
+            ior: 1.2,
+            transparent: true,
+            opacity: 0.8,
+            wireframe: true
+        });
+
+        // Material 2: Solid Dark Tech
+        const techMaterial = new THREE.MeshStandardMaterial({
+            color: 0x111115,
+            metalness: 0.8,
+            roughness: 0.2
+        });
+
+        // Central Processing Core
+        const core = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), techMaterial);
+        dataNodeCluster.add(core);
+
+        // Inner Holographic Shell
+        const innerShell = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5, 2), holoMaterial);
+        dataNodeCluster.add(innerShell);
+
+        // Orbiting Data Rings
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.05, 16, 100), new THREE.MeshBasicMaterial({ color: 0x00e5ff }));
+        ring1.rotation.x = Math.PI / 2;
+        dataNodeCluster.add(ring1);
+
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(3.5, 0.02, 16, 100), new THREE.MeshBasicMaterial({ color: 0xb000ff }));
+        ring2.rotation.y = Math.PI / 3;
+        dataNodeCluster.add(ring2);
+
+        scene.add(dataNodeCluster);
+
+        // Fluid animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Ambient idle floating and spinning
+            dataNodeCluster.position.y = Math.sin(Date.now() * 0.001) * 0.3;
+            core.rotation.y += 0.005;
+            core.rotation.x += 0.002;
+            innerShell.rotation.y -= 0.003;
+            ring1.rotation.y += 0.01;
+            ring2.rotation.x -= 0.008;
+
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // Responsive canvas
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // ==========================================
+        // 2. SPATIAL AI TRACKING (MediaPipe)
+        // ==========================================
+        const videoElement = document.querySelector('.input_video');
+        const statusText = document.getElementById('status-text');
+        const statusDot = document.getElementById('status-dot');
+
+        // Target variables for smooth Apple-style interpolation
+        let targetRotX = 0, targetRotY = 0;
+        let targetScale = 1;
+
+        // Core Interaction Logic
+        function onResults(results) {
+            if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                const numHands = results.multiHandLandmarks.length;
+
+                // UI Update: Locked on targets
+                statusText.innerText = `Uplink Secured: ${numHands} Hand(s)`;
+                statusDot.style.backgroundColor = "#00ff88"; // Cyan/Green 
+                statusDot.style.boxShadow = "0 0 20px #00ff88";
+
+                if (numHands === 1) {
+                    // 1 HAND: ORBIT MODE
+                    const handCenter = results.multiHandLandmarks[0][9];
+
+                    // Map camera coordinates to 3D rotation
+                    targetRotY = (handCenter.x - 0.5) * Math.PI * 4 * -1;
+                    targetRotX = (handCenter.y - 0.5) * Math.PI * 4;
+
+                } else if (numHands === 2) {
+                    // 2 HANDS: SCALE MODE
+                    const hand1 = results.multiHandLandmarks[0][9];
+                    const hand2 = results.multiHandLandmarks[1][9];
+
+                    // Calculate distance
+                    const dx = hand1.x - hand2.x;
+                    const dy = hand1.y - hand2.y;
+                    const spatialDistance = Math.sqrt(dx * dx + dy * dy);
+
+                    // Map distance to scale bounds
+                    targetScale = Math.max(0.4, Math.min(spatialDistance * 3.5, 2.5));
+                }
+
+                // Smooth Interpolation (Lerping) for fluid movement
+                dataNodeCluster.rotation.y += (targetRotY - dataNodeCluster.rotation.y) * 0.08;
+                dataNodeCluster.rotation.x += (targetRotX - dataNodeCluster.rotation.x) * 0.08;
+
+                dataNodeCluster.scale.x += (targetScale - dataNodeCluster.scale.x) * 0.1;
+                dataNodeCluster.scale.y += (targetScale - dataNodeCluster.scale.y) * 0.1;
+                dataNodeCluster.scale.z += (targetScale - dataNodeCluster.scale.z) * 0.1;
+
+            } else {
+                // UI Update: Searching
+                statusText.innerText = "Scanning Area...";
+                statusDot.style.backgroundColor = "#ff2a55"; // Pink/Red alert
+                statusDot.style.boxShadow = "0 0 20px #ff2a55";
+
+                // Slowly return to center idle
+                dataNodeCluster.rotation.y += (0 - dataNodeCluster.rotation.y) * 0.02;
+                dataNodeCluster.rotation.x += (0 - dataNodeCluster.rotation.x) * 0.02;
+                dataNodeCluster.scale.setScalar(dataNodeCluster.scale.x + (1 - dataNodeCluster.scale.x) * 0.02);
+            }
+        }
+
+        // Initialize Neural Network
+        const hands = new Hands({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`;
+            }
+        });
+
+        hands.setOptions({
+            maxNumHands: 2,
+            modelComplexity: 1,
+            minDetectionConfidence: 0.75,
+            minTrackingConfidence: 0.75
+        });
+
+        hands.onResults(onResults);
+
+        // Boot Camera
+        const cameraUtils = new Camera(videoElement, {
+            onFrame: async () => {
+                await hands.send({ image: videoElement });
+            },
+            width: 640,
+            height: 480
+        });
+
+        cameraUtils.start().then(() => {
+            statusText.innerText = "Optics Online. Raise hands.";
+        }).catch(err => {
+            statusText.innerText = "Camera Access Required.";
+            statusDot.style.backgroundColor = "#ff2a55";
+        });
+
+    </script>
+</body>
+
+</html>
